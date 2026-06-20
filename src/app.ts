@@ -24,6 +24,7 @@ app.use(requestLogger);
 
 // ✅ MCP CHAT ROUTE
 app.use("/chat", chatRouter);
+app.use("/chat-with-context", chatRouter); // ✅ ADD THIS
 
 app.get("/", (req, res) => {
   res.json({

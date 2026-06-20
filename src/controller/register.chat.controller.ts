@@ -1,36 +1,24 @@
 import { Request, Response } from "express";
 import { registerTool } from "../tools/authentication/register.tool";
 
-const registerSessions = new Map<string, any>();
-
-export const handleRegister = async (req: Request, res: Response) => {
+export const handleRegister = async (
+  req: Request,
+  res: Response,
+  session: any
+) => {
 
   const message = req.body?.message;
 
   if (!message) {
+
     return res.json({
       type: "text",
       reply: "Message is required"
     });
   }
 
-  // Stable session id
-  const userId =
-    (req.headers["x-session-id"] as string) ||
-    req.socket.remoteAddress ||
-    "unknown";
-
-  // Initialize session
-  if (!registerSessions.has(userId)) {
-    registerSessions.set(userId, {
-      step: "IDLE"
-    });
-  }
-
-  const session = registerSessions.get(userId);
   const text = message.trim();
 
-  console.log("REGISTER USER:", userId);
   console.log("REGISTER STEP:", session.step);
 
   // ================= REGISTER START =================
@@ -42,18 +30,20 @@ export const handleRegister = async (req: Request, res: Response) => {
       type: "text",
       reply:
         "👤 Please provide your details in the following format:\n\n" +
-        "name,username,email,password,phoneNo,role\n\n" +
+        "name, username, email, password, phoneNo, role\n\n" +
         "Example:\n" +
-        "John Doe,john123,john@gmail.com,john@123,9876543210,ROLE_USER"
+        "John Doe, john123, john@gmail.com, john@123, 9876543210, ROLE_USER"
     });
   }
 
   // ================= REGISTER PROCESS =================
   if (session.step === "REGISTER_DETAILS") {
 
-    const values = text.split(",").map((s: string) => s.trim());
+    const values = text
+      .split(",")
+      .map((s: string) => s.trim());
 
-    // FIXED → should be 6
+    // ================= VALIDATION =================
     if (values.length !== 6) {
 
       return res.json({
@@ -61,7 +51,7 @@ export const handleRegister = async (req: Request, res: Response) => {
         reply:
           "❌ Invalid format.\n\n" +
           "Please provide:\n" +
-          "name,username,email,password,phoneNo,role"
+          "name, username, email, password, phoneNo, role"
       });
     }
 
@@ -74,6 +64,50 @@ export const handleRegister = async (req: Request, res: Response) => {
       role
     ] = values;
 
+    // ================= EMAIL VALIDATION =================
+    const emailRegex =
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(email)) {
+
+      return res.json({
+        type: "text",
+        reply: "❌ Invalid email address"
+      });
+    }
+
+    // ================= PHONE VALIDATION =================
+    if (!/^\d{10}$/.test(phoneNo)) {
+
+      return res.json({
+        type: "text",
+        reply:
+          "❌ Phone number must contain 10 digits"
+      });
+    }
+
+    // ================= ROLE VALIDATION =================
+    const allowedRoles = [
+      "ROLE_USER",
+      "ROLE_CLINIC",
+      "ROLE_HOSPITAL",
+      "ROLE_DOCTOR"
+    ];
+
+    if (!allowedRoles.includes(role)) {
+
+      return res.json({
+        type: "text",
+        reply:
+          "❌ Invalid role.\n\n" +
+          "Allowed roles:\n" +
+          "- ROLE_USER\n" +
+          "- ROLE_CLINIC\n" +
+          "- ROLE_HOSPITAL\n" +
+          "- ROLE_DOCTOR"
+      });
+    }
+
     const payload = {
       name,
       username,
@@ -84,13 +118,18 @@ export const handleRegister = async (req: Request, res: Response) => {
         | "ROLE_USER"
         | "ROLE_CLINIC"
         | "ROLE_HOSPITAL"
+        | "ROLE_DOCTOR"
     };
 
-    console.log("REGISTER PAYLOAD:", payload);
+    console.log(
+      "REGISTER PAYLOAD:",
+      payload
+    );
 
     try {
 
-      const result = await registerTool(payload);
+      const result =
+        await registerTool(payload);
 
       session.step = "IDLE";
 
@@ -100,24 +139,32 @@ export const handleRegister = async (req: Request, res: Response) => {
           type: "tool_result",
           action: "REGISTER_SUCCESS",
           success: true,
-          reply: "✅ Registration successful. You can now login.Goto login page or type login."
+          reply:
+            "✅ Registration successful.\n\n" +
+            "You can now login by typing:\n" +
+            "'login'"
         });
       }
 
       return res.json({
         type: "text",
-        reply: `❌ Registration failed. ${result.message}`
+        reply:
+          `❌ Registration failed.\n\n${result.message}`
       });
 
     } catch (err) {
 
-      console.error("REGISTER ERROR:", err);
+      console.error(
+        "REGISTER ERROR:",
+        err
+      );
 
       session.step = "IDLE";
 
       return res.json({
         type: "text",
-        reply: "⚠️ Server error during registration"
+        reply:
+          "⚠️ Server error during registration"
       });
     }
   }
@@ -126,10 +173,9 @@ export const handleRegister = async (req: Request, res: Response) => {
   return res.json({
     type: "text",
     reply:
-      "Hi! Welcome to SwasthVault chat.\n\n" +
+      "👋 Welcome to SwasthVault Chat.\n\n" +
       "Available commands:\n" +
       "- login\n" +
-      "- register\n" +
-      "- reset password"
+      "- register"
   });
 };

@@ -6,7 +6,7 @@ export interface RegisterRequest {
   email: string;
   password: string;
   phoneNo: string;
-  role: "ROLE_USER" | "ROLE_CLINIC" | "ROLE_HOSPITAL";
+  role: "ROLE_USER" | "ROLE_CLINIC" | "ROLE_HOSPITAL" | "ROLE_DOCTOR";
 }
 
 export async function registerTool(
@@ -14,7 +14,7 @@ export async function registerTool(
 ) {
   try {
     const response = await axiosInstance.post(
-      `${process.env.AUTH_SERVICE_URL}/v1/user/register`,
+      `http:localhost:8080/v1/user/register`,
       payload
     );
 

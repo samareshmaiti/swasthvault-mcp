@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { loginTool } from "../tools/authentication/login.tool";
 import { handleRegister } from "./register.chat.controller";
 import { openai } from "../config/openai";
+import { handlePatientChat } from "./patient.chat.controller";
 
 const sessions = new Map<string, any>();
 
@@ -14,6 +15,11 @@ export const handleChat = async (
     
 
     const message = req.body?.message;
+    const context= req.body?.context || {};
+    console.log("context",context);
+    if(context=="patient"){
+      return handlePatientChat(req,res,context);
+    }
 
     // ================= WELCOME =================
 if (!message || message.trim() === "") {
@@ -24,10 +30,7 @@ if (!message || message.trim() === "") {
       "👋 Welcome to SwasthVault Chat.\n\n" +
       "Please let me know how I can help you today.\n\n" +
       "You can:\n" +
-      "- login\n" +
-      "- register\n" +
       "- ask health questions\n" +
-      "- search hospitals\n" +
       "- chat with AI assistant"
   });
 }
@@ -116,8 +119,9 @@ if (!message || message.trim() === "") {
       session.step === "REGISTER_DETAILS"
     ) {
 
-      return handleRegister(req, res);
+      return handleRegister(req, res,session);
     }
+    
 
     // ================= OPENAI CHAT =================
     const completion =
