@@ -50,4 +50,4 @@ Contributions are welcome! Please fork the repository and create a pull request 
 This project is licensed under the license of Samaresh.
 
 ## Contact
-For any queries, please contact [your-email@example.com](mailto:samaresh01maiti@gmail.com).
+For any queries, please contact (mailto:samaresh01maiti@gmail.com).
